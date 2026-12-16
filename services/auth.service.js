@@ -7,34 +7,30 @@ const { secret: secretKey } = require("../config/jwt.config");
 const userModel = require("../models/user.model");
 const revokedTokenModel = require("../models/revokedToken.model");
 
+const httpError = (message, status) => {
+    const err = new Error(message);
+    err.status = status;
+    return err;
+};
+
 class authService {
     async login({ email, password }) {
         const user = await userModel.findUserByEmail(email);
 
-        if (!user) throw Error("Unauthorized", 401);
+        if (!user) throw httpError("Unauthorized", 401);
 
         const isValid = await bcrypt.compare(password, user.password);
 
-        if (!isValid) throw Error("Unauthorized", 401);
+        if (!isValid) throw httpError("Unauthorized", 401);
 
-        await authModel.login(email, password);
-
-        const { accessToken } = await this._issueTokens(user);
-
-        return {
-            accessToken,
-        };
+        return await this._issueTokens(user);
     }
 
     async register({ email, password }) {
         const hashPasswor = await bcrypt.hash(password, 16);
         const user = await authModel.register(email, hashPasswor);
 
-        const { accessToken } = await this._issueTokens(user);
-
-        return {
-            accessToken,
-        };
+        return await this._issueTokens(user);
     }
 
     async refreshToken({ refresh_token }) {
@@ -54,14 +50,14 @@ class authService {
 
     async _issueTokens(user) {
         const payload = {
-            id: user.id,
+            sub: user.id,
             email: user.email,
             exp: Math.floor(Date.now() / 1000) + 60 * 60,
         };
 
         const accessToken = jwt.sign(payload, secretKey);
         const refreshToken = crypto.randomBytes(16).toString("hex");
-        const refreshTtl = new Date(Date.now() + 60 * 60 * 24 * 30 * 1000);
+        const refreshTtl = new Date(Date.now() + 60 * 60 * 24 * 7 * 1000);
 
         await authModel.updateRefreshToken(
             refreshToken,
@@ -69,12 +65,10 @@ class authService {
             user.email,
         );
 
-        const data = {
-            accessToken,
-            refreshToken,
-            refreshTtl,
+        return {
+            access_token: accessToken,
+            refresh_token: refreshToken,
         };
-        return data;
     }
 }
 

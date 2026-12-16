@@ -2,16 +2,16 @@ const express = require("express");
 const router = express();
 
 const taskController = require("../controllers/task.controller");
-const authRequried = require("../controllers/authRequire");
+const authRequired = require("../middlewares/authRequired");
 
-router.get("/", authRequried, taskController.getAll);
+router.get("/", authRequired, taskController.getAll);
 
-router.post("/", authRequried, taskController.create);
+router.post("/", authRequired, taskController.create);
 
-router.get("/:id", authRequried, taskController.getOne);
+router.get("/:id", authRequired, taskController.getOne);
 
-router.delete("/:id", authRequried, taskController.delTask);
+router.delete("/:id", authRequired, taskController.delTask);
 
-router.patch("/:id", authRequried, taskController.updateTask);
+router.patch("/:id", authRequired, taskController.updateTask);
 
 module.exports = router;
